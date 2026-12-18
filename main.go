@@ -92,6 +92,7 @@ func pick(scanner *Scanner) ([]*Item, map[string]bool, error) {
 		Columns:     []chicle.Column{{Title: "Size", Width: 9}, {Title: "Item", Width: 38}, {Title: "Where"}},
 		Rows:        initial,
 		Updates:     scanner.start(),
+		Footer:      scanner.summary,
 		Actions: []chicle.Action{
 			{
 				Label: "Clean",

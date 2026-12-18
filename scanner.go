@@ -1,7 +1,9 @@
 package main
 
 import (
+	"fmt"
 	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -177,4 +179,51 @@ func (s *Scanner) selected(keys map[string]bool) []*Item {
 		}
 	}
 	return out
+}
+
+// summary is the footer under the list: how many items are ticked and how much
+// they add up to, noting the ones whose size isn't known (yet).
+func (s *Scanner) summary(sel chicle.Selection) string {
+	keys := map[string]bool{}
+	for _, r := range sel.Ticked {
+		keys[r.Key] = true
+	}
+	var total int64
+	count, measuring, unknown := 0, 0, 0
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, it := range s.items {
+		if !keys[it.Key] {
+			continue
+		}
+		count++
+		switch {
+		case len(it.SizePaths) == 0:
+			unknown++
+		case !it.Measured:
+			measuring++
+		default:
+			total += it.SizeKB
+		}
+	}
+	if count == 0 {
+		return "Selected: nothing"
+	}
+	noun := "items"
+	if count == 1 {
+		noun = "item"
+	}
+	line := fmt.Sprintf("Selected: %d %s · %s", count, noun, formatSize(total))
+	var notes []string
+	if measuring > 0 {
+		line += " so far"
+		notes = append(notes, fmt.Sprintf("%d still measuring", measuring))
+	}
+	if unknown > 0 {
+		notes = append(notes, fmt.Sprintf("%d unknown size", unknown))
+	}
+	if len(notes) > 0 {
+		line += " (" + strings.Join(notes, ", ") + ")"
+	}
+	return line
 }

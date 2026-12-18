@@ -3,6 +3,8 @@ package main
 import (
 	"os"
 	"testing"
+
+	"github.com/grillermo/chicle"
 )
 
 func TestMeasure(t *testing.T) {
@@ -81,5 +83,37 @@ func TestScanFinishes(t *testing.T) {
 	}
 	if !extra.Measured || find(s.items, "a").SizeKB == 0 {
 		t.Errorf("items not measured: %+v", s.items)
+	}
+}
+
+func TestSummaryAddsUpTheTickedItems(t *testing.T) {
+	s := &Scanner{items: []*Item{
+		{Key: "a", SizePaths: []string{"/a"}, Measured: true, SizeKB: 1024 * 1024},
+		{Key: "b", SizePaths: []string{"/b"}, Measured: true, SizeKB: 512 * 1024},
+		{Key: "c", SizePaths: []string{"/c"}, Measured: true, SizeKB: 999 * 1024},
+		{Key: "pending", SizePaths: []string{"/p"}},
+		{Key: "sims"},
+	}}
+	ticked := func(keys ...string) chicle.Selection {
+		var sel chicle.Selection
+		for _, k := range keys {
+			sel.Ticked = append(sel.Ticked, chicle.Row{Key: k})
+		}
+		return sel
+	}
+	for _, tc := range []struct {
+		keys []string
+		want string
+	}{
+		{nil, "Selected: nothing"},
+		{[]string{"b"}, "Selected: 1 item · 512.0 MB"},
+		{[]string{"a", "b"}, "Selected: 2 items · 1.5 GB"},
+		{[]string{"a", "pending"}, "Selected: 2 items · 1.0 GB so far (1 still measuring)"},
+		{[]string{"a", "sims"}, "Selected: 2 items · 1.0 GB (1 unknown size)"},
+		{[]string{"a", "pending", "sims"}, "Selected: 3 items · 1.0 GB so far (1 still measuring, 1 unknown size)"},
+	} {
+		if got := s.summary(ticked(tc.keys...)); got != tc.want {
+			t.Errorf("summary(%v) = %q, want %q", tc.keys, got, tc.want)
+		}
 	}
 }
