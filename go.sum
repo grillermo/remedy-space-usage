@@ -18,6 +18,8 @@ github.com/grillermo/chicle v0.5.1 h1:bhlFx+ZntL8bNyt5WHaqkkm7uKFXIrYkhro81ZA7KL
 github.com/grillermo/chicle v0.5.1/go.mod h1:kMbWNWbEhCUwO/mKKWCezxCMY5H+VEAmnRiPOuWrnis=
 github.com/grillermo/chicle v0.6.0 h1:4g0LlBYMdsUl+u9W0v+bWRATUCF3YjSLnt33qn2cE24=
 github.com/grillermo/chicle v0.6.0/go.mod h1:kMbWNWbEhCUwO/mKKWCezxCMY5H+VEAmnRiPOuWrnis=
+github.com/grillermo/chicle v0.6.1 h1:pFtys69LhbOp+4evfAtMi+MCY+K1M7vHGZkfH7qZ79E=
+github.com/grillermo/chicle v0.6.1/go.mod h1:kMbWNWbEhCUwO/mKKWCezxCMY5H+VEAmnRiPOuWrnis=
 github.com/lucasb-eyer/go-colorful v1.2.0 h1:1nnpGOrhyZZuNyfu1QjKiUICQ74+3FNCN69Aj6K7nkY=
 github.com/lucasb-eyer/go-colorful v1.2.0/go.mod h1:R4dSotOR9KMtayYi1e77YzuveK+i7ruzyGqttikkLy0=
 github.com/mattn/go-isatty v0.0.20 h1:xfD0iDuEKnDkl03q4limB+vH+GxLEtL/jb4xVJSWWEY=
