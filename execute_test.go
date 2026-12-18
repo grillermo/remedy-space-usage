@@ -73,22 +73,28 @@ func TestBlockReason(t *testing.T) {
 	}
 }
 
-func TestSavedKB(t *testing.T) {
-	dir := t.TempDir()
-	touch(t, dir+"/kept")
-	it := &Item{SizePaths: []string{dir + "/kept", dir + "/gone"}, SizeKB: 100000}
-	after := measure(it.SizePaths)
-	if got := savedKB(it, 0); got != 100000-after {
-		t.Errorf("savedKB = %d, want %d", got, 100000-after)
+func TestFreedLabelShowsTheMeasuredSizeOnlyWhenFarOff(t *testing.T) {
+	clones := &Item{Measured: true, SizeKB: 65 * 1024 * 1024}
+	if got := freedLabel(clones, 4*1024*1024); got != "freed 4.0 GB of 65.0 GB measured" {
+		t.Errorf("clone-heavy item: %q", got)
 	}
-	if got := savedKB(&Item{SizePaths: []string{dir + "/kept"}, SizeKB: 0}, 0); got != 0 {
-		t.Errorf("a path that grew must report 0, got %d", got)
+	plain := &Item{Measured: true, SizeKB: 1000 * 1024}
+	if got := freedLabel(plain, 980*1024); got != "freed 980.0 MB" {
+		t.Errorf("item that freed what it measured: %q", got)
 	}
-	if got := savedKB(&Item{}, 2048); got != 2048 {
-		t.Errorf("item with no paths uses the disk change, got %d", got)
+	if got := freedLabel(&Item{}, 2048); got != "freed 2.0 MB" {
+		t.Errorf("item with no size: %q", got)
 	}
-	if got := savedKB(&Item{}, -5); got != 0 {
-		t.Errorf("negative disk change must report 0, got %d", got)
+}
+
+func TestTotalLineIsTheRealDiskChange(t *testing.T) {
+	gb := int64(1024 * 1024)
+	got := totalLine(28*gb+gb/2, 96*gb+gb*6/10)
+	if !strings.HasPrefix(got, "Freed 28.5 GB of disk space.") || !strings.Contains(got, "measured 96.6 GB") {
+		t.Errorf("large gap: %q", got)
+	}
+	if got := totalLine(10*gb, 10*gb); got != "Freed 10.0 GB of disk space." {
+		t.Errorf("no gap: %q", got)
 	}
 }
 

@@ -159,11 +159,15 @@ func dryRunReport(w io.Writer, items []*Item, g guards) {
 	fmt.Fprintf(w, "\nDry run: nothing was deleted. A real run would delete up to %s.\n", formatSize(total))
 }
 
+// execute reports what the disk actually got back, from the free space before
+// and after each item. The scanned sizes can't be used for that: du counts APFS
+// clones (simulator devices, Xcode builds) and hard links (pnpm node_modules) in
+// full, but their blocks free only when every copy is gone.
 func execute(items []*Item) {
 	start := freeKB()
 	g := systemGuards()
 	failed := 0
-	var total int64
+	var measured int64
 	for _, it := range items {
 		if reason := g.blockReason(it); reason != "" {
 			fmt.Printf("SKIP  %-38s %s\n", it.Label, reason)
@@ -172,18 +176,38 @@ func execute(items []*Item) {
 		fmt.Printf("...   %s\n", it.Label)
 		before := freeKB()
 		err := perform(it)
-		saved := savedKB(it, freeKB()-before)
-		total += saved
+		freed := max(freeKB()-before, 0)
+		measured += it.SizeKB
 		if err != nil {
 			failed++
-			fmt.Printf("FAIL  %-38s saved %s: %v\n", it.Label, formatSize(saved), err)
+			fmt.Printf("FAIL  %-38s %s: %v\n", it.Label, freedLabel(it, freed), err)
 			continue
 		}
-		fmt.Printf("OK    %-38s saved %s\n", it.Label, formatSize(saved))
+		fmt.Printf("OK    %-38s %s\n", it.Label, freedLabel(it, freed))
 	}
-	fmt.Printf("\nSaved %s in total (free disk space changed by %s).", formatSize(total), formatSize(max(freeKB()-start, 0)))
+	fmt.Print("\n" + totalLine(max(freeKB()-start, 0), measured))
 	if failed > 0 {
 		fmt.Printf(" %d failed, see above.", failed)
 	}
 	fmt.Println()
+}
+
+// freedLabel says what an item freed, and what it measured beforehand when that
+// was clearly more, so a gap shows where it comes from.
+func freedLabel(it *Item, freedKB int64) string {
+	label := "freed " + formatSize(freedKB)
+	if it.Measured && freedKB < it.SizeKB*9/10 {
+		label += " of " + formatSize(it.SizeKB) + " measured"
+	}
+	return label
+}
+
+// totalLine is the free space gained, with a note when the scan promised much
+// more, since a large gap otherwise reads as a bug.
+func totalLine(freedKB, measuredKB int64) string {
+	line := fmt.Sprintf("Freed %s of disk space.", formatSize(freedKB))
+	if freedKB < measuredKB*9/10 {
+		line += fmt.Sprintf(" The items measured %s: clones and hard links count in full there, but free space only once every copy is gone.", formatSize(measuredKB))
+	}
+	return line
 }

@@ -116,15 +116,6 @@ func (g guards) blockReason(it *Item) string {
 	return ""
 }
 
-// savedKB is what an item saved: its scanned size minus what's left, or the
-// change in free disk space when it has no paths to measure.
-func savedKB(it *Item, diskChangeKB int64) int64 {
-	if len(it.SizePaths) == 0 {
-		return max(diskChangeKB, 0)
-	}
-	return max(it.SizeKB-measure(it.SizePaths), 0)
-}
-
 // freeKB is the space available on the startup volume.
 func freeKB() int64 {
 	var st syscall.Statfs_t
