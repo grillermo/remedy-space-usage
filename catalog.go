@@ -70,6 +70,12 @@ func catalog(home string, output outputFunc) []*Item {
 		item.Location = item.Detail
 		items = append(items, item)
 	}
+	if dirs := simulatorDeadApps(home); len(dirs) > 0 {
+		item := dirCache("simulator-dead-apps", "Simulator: replaced app copies", "", true, dirs...)
+		item.Detail = filepath.Join(home, simulatorDeadGlob)
+		item.Location = item.Detail
+		items = append(items, item)
+	}
 	if old := olderVersions(h("Library/Application Support/Claude/claude-code")); len(old) > 0 {
 		items = append(items, &Item{Key: "claude-desktop-cli", Section: sectionCaches,
 			Label: "Claude desktop: old bundled Claude Code versions", Detail: filepath.Dir(old[0]), Ticked: true,
@@ -149,6 +155,16 @@ func containerCaches(home string) []string {
 			dirs = append(dirs, m)
 		}
 	}
+	return dirs
+}
+
+// simulatorDeadGlob is where a simulator moves an app's old bundle each time
+// the app is reinstalled (xcodebuild test, simctl install). Nothing removes
+// them: one day of test runs left 126 copies, 2.1 GB, on one simulator.
+const simulatorDeadGlob = "Library/Developer/CoreSimulator/Devices/*/data/Library/Caches/com.apple.containermanagerd/Dead"
+
+func simulatorDeadApps(home string) []string {
+	dirs, _ := filepath.Glob(filepath.Join(home, simulatorDeadGlob))
 	return dirs
 }
 

@@ -136,3 +136,19 @@ func TestCatalogOffersOldClaudeDesktopVersions(t *testing.T) {
 		t.Errorf("location must not depend on the version: %q", it.location())
 	}
 }
+
+func TestCatalogOffersSimulatorDeadApps(t *testing.T) {
+	home := t.TempDir()
+	dead := home + "/Library/Developer/CoreSimulator/Devices/ABC/data/Library/Caches/com.apple.containermanagerd/Dead"
+	touch(t, dead+"/temp.x/App.app/a")
+	it := find(catalog(home, fakeOutput()), "simulator-dead-apps")
+	if it == nil || !it.Ticked || len(it.EmptyDirs) != 1 || it.EmptyDirs[0] != dead {
+		t.Fatalf("got %+v", it)
+	}
+	if !strings.HasSuffix(it.location(), "Devices/*/data/Library/Caches/com.apple.containermanagerd/Dead") {
+		t.Errorf("location must not depend on which simulators exist: %q", it.location())
+	}
+	if find(catalog(t.TempDir(), fakeOutput()), "simulator-dead-apps") != nil {
+		t.Error("no simulators, no row")
+	}
+}
